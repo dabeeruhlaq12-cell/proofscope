@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+# Generated graphs and sites (large; rebuild them with the commands in docs/RESULTS.md)
+out/
+*.graph.json
+*.jsonl
+# Lean build output
+.lake/
