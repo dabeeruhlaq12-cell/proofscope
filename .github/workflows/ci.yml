@@ -79,19 +79,10 @@ jobs:
         run: pytest tests/test_lean_fixture.py
       - name: Summaries
         run: |
-          proofscope ingest lean-export "$RUNNER_TEMP/init.jsonl" -o "$RUNNER_TEMP/init.graph.json"
+          proofscope ingest lean-export "$RUNNER_TEMP/init.jsonl" -o "$RUNNER_TEMP/init.graph.json" --hide-internal
           proofscope stats "$RUNNER_TEMP/init.graph.json"
           proofscope cycles "$RUNNER_TEMP/init.graph.json"
           proofscope axioms "$RUNNER_TEMP/init.graph.json"
-          python - "$RUNNER_TEMP/init.graph.json" <<'PY'
-          import collections, sys
-          from proofscope.graph import Graph
-          g = Graph.load(sys.argv[1])
-          unknown = [n.id for n in g.nodes if n.kind == "unknown"]
-          print(f"{len(unknown)} referenced constants have no record; examples:")
-          print("\n".join(unknown[:25]))
-          print(collections.Counter(u.rsplit(".", 1)[-1].rstrip("0123456789") for u in unknown).most_common(10))
-          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

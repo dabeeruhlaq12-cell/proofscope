@@ -51,6 +51,11 @@ def read_records(path: str | Path) -> Iterator[dict[str, Any]]:
             yield record
 
 
+def is_internal_name(name: str) -> bool:
+    """Lean's ``Name.isInternal``: some component starts with ``_``."""
+    return any(part.startswith("_") for part in name.split("."))
+
+
 def ingest_lean_export(
     path: str | Path,
     *,
@@ -61,8 +66,11 @@ def ingest_lean_export(
     """Build a declaration graph (default) or a module graph from an export.
 
     With ``include_internal=False``, compiler-generated constants (names with
-    a ``_`` component such as ``_private`` or ``proof_1``) are left out and
-    edges are routed through them, so that every visible dependency survives.
+    a component that starts with ``_``, as Lean's ``Name.isInternal`` has it)
+    are left out and edges are routed through them, so that every visible
+    dependency survives.  References to internal names that have no record
+    at all (the old code generator's ``_rarg``, ``_closed_N`` and ``_lambda_N``
+    helpers, which are not kernel constants) are dropped too.
     """
     if granularity not in ("declaration", "module"):
         raise ValueError("granularity must be 'declaration' or 'module'")
@@ -86,6 +94,7 @@ def ingest_lean_export(
         return graph
 
     hidden: dict[str, list[str]] = {}
+    known = {rec["name"] for rec in constants}
     for rec in constants:
         if not include_internal and rec.get("internal"):
             hidden[rec["name"]] = rec.get("refs", [])
@@ -106,7 +115,7 @@ def ingest_lean_export(
             seen.add(r)
             if r in hidden:
                 stack.extend(hidden[r])
-            else:
+            elif include_internal or r in known or not is_internal_name(r):
                 yield r
 
     for rec in constants:

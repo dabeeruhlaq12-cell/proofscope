@@ -48,6 +48,12 @@ in Lean's core library); no proof uses those. Dependencies that live outside
 kernel terms (tactics used to build a proof, `implemented_by` targets,
 attributes) are not edges.
 
+In Lean's core library, about 10,000 references point to names that are not
+kernel constants: helpers of the old code generator (`…._rarg`,
+`…._closed_N`, `…._lambda_N`), mentioned by compiler-generated declarations.
+They become nodes of kind `unknown`; `ingest lean-export --hide-internal`
+leaves them out together with other compiler-generated names.
+
 CI runs the exporter against the toolchain pinned in
 `tests/lean/fixture/lean-toolchain` and Lean's current stable release, on a
 fixture library and on Lean's `Init`, and compares the result with Lean's own

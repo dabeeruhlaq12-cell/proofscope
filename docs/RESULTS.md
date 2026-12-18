@@ -66,6 +66,28 @@ Theorem counts from the source index are below Lean's environment counts
 because generated declarations (`@[to_additive]`, `alias`, projections) are
 not in the source text; see [LIMITATIONS.md](LIMITATIONS.md).
 
+## Axiom sets agree with Lean's
+
+CI (`.github/workflows/ci.yml`, job "Lean exporter") builds the fixture in
+`tests/lean/fixture`, exports its environment (the fixture plus Lean's
+`Init`) and `Init` alone with `lean/ProofScopeExport.lean`, and runs
+`proofscope check-axioms`, which compares ProofScope's axiom closure with
+Lean's own `collectAxioms` (what `#print axioms` shows). First green run,
+2026-12-18:
+
+| Toolchain | Export | Constants | Compared with Lean | Mismatches |
+|---|---|---:|---:|---:|
+| Lean 4.19.0 (pinned) | fixture + `Init` | 61,886 | all 61,886 | 0 |
+| Lean 4.19.0 (pinned) | `Init` | 61,856 | every 20th: 3,093 | 0 |
+| Lean 4.37.1 (stable) | fixture + `Init` | 69,613 | all 69,613 | 0 |
+| Lean 4.37.1 (stable) | `Init` | 69,587 | every 20th: 3,480 | 0 |
+
+On the same Lean 4.19.0 `Init` export, counting compiler-generated constants,
+ProofScope finds 729 cycles, every one expected (an inductive type with its
+constructors, or recursion among compiled helpers), and none unexpected.
+Of `Init`'s declarations, 23,748 depend on `propext`, 11,073 on `Quot.sound`
+and 3,262 on `Classical.choice`.
+
 ## Cycles: a lesson in checking the checker
 
 The first version of the AnTT reader reported 42 import cycles, the largest

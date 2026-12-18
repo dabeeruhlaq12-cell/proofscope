@@ -21,7 +21,14 @@ RECORDS = [
         "refs": ["propext"],
         "internal": True,
     },
-    {"type": "constant", "name": "u", "kind": "theorem", "module": "Demo", "refs": ["t"], "unsafe": True},
+    {
+        "type": "constant",
+        "name": "u",
+        "kind": "theorem",
+        "module": "Demo",
+        "refs": ["t", "u._rarg"],
+        "unsafe": True,
+    },
     {"type": "axioms", "name": "u", "axioms": ["propext"]},
     {"type": "axioms", "name": "Eq", "axioms": []},
 ]
@@ -35,6 +42,7 @@ def write(tmp_path: Path, records: list[dict[str, object]]) -> Path:
 
 def test_declaration_graph(tmp_path: Path) -> None:
     g = ingest_lean_export(write(tmp_path, RECORDS))
+    assert g.nodes[g.index["u._rarg"]].kind == "unknown"
     assert g.meta["library"] == "Demo"
     assert g.nodes[g.index["u"]].attrs == {"unsafe": True}
     assert g.nodes[g.index["t.proof_1"]].attrs == {"internal": True}
@@ -45,6 +53,7 @@ def test_declaration_graph(tmp_path: Path) -> None:
 def test_hidden_internal_constants_keep_their_edges(tmp_path: Path) -> None:
     g = ingest_lean_export(write(tmp_path, RECORDS), include_internal=False)
     assert "t.proof_1" not in g.index
+    assert "u._rarg" not in g.index  # an internal name with no record
     edges = {(g.nodes[a].id, g.nodes[b].id) for a, b in g.edges()}
     assert ("t", "propext") in edges
     assert g.meta["hidden_internal"] == 1

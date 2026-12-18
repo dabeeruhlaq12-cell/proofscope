@@ -75,6 +75,10 @@ Full output and commands: [docs/RESULTS.md](docs/RESULTS.md).
   reported 42 cycles; every one turned out to be a mis-resolved relative path
   in ProofScope, not a problem in Rattle. Each reported cycle comes with a
   shortest witness, which is how they were checked by hand.
+* **Axiom sets agree with Lean's own, exactly.** In CI, ProofScope's axiom
+  closure is compared with Lean's `collectAxioms` (what `#print axioms`
+  shows) for every one of 61,886 constants of a Lean 4.19.0 environment and
+  69,613 of a Lean 4.37.1 one: no differences.
 * **Mathlib declares no axioms; the translation's one extra axiom is used by
   9,902 of its 11,162 modules.** The AnTT translation adds a choice function
   `coded.Choice.eps` (Rattle's `TRUST.md` explains why). At module level,
