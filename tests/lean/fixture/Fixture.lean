@@ -9,7 +9,7 @@ namespace Fixture
 axiom answer : Nat
 
 /-- Uses only the custom axiom. -/
-def usesAnswer : Nat := answer + 1
+noncomputable def usesAnswer : Nat := answer + 1
 
 /-- Classical logic: depends on `Classical.choice`, `propext` and `Quot.sound`. -/
 theorem usesClassical (p : Prop) : p ∨ ¬p := Classical.em p
