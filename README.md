@@ -114,7 +114,7 @@ exporter with the library's own toolchain:
 
 ```sh
 cd path/to/your/lean/project
-lake env lean --run path/to/proofscope/lean/ProofScopeExport.lean export.jsonl Mathlib --check-axioms 1000
+lake env lean --run path/to/proofscope/lean/ProofScopeExport.lean export.jsonl Mathlib check-axioms=1000
 proofscope check-axioms export.jsonl          # compares with Lean's CollectAxioms
 proofscope ingest lean-export export.jsonl -o decls.graph.json --hide-internal
 proofscope axioms decls.graph.json --allow propext,Classical.choice,Quot.sound

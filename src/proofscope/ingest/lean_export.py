@@ -134,7 +134,7 @@ def check_axioms(path: str | Path) -> AxiomCheck:
     """Compare ProofScope's axiom closure with Lean's ``CollectAxioms`` answers.
 
     The export must contain ``axioms`` records (the exporter writes them with
-    ``--check-axioms N``).  The graph is built with internal constants kept,
+    ``check-axioms=N``).  The graph is built with internal constants kept,
     since Lean's traversal goes through them too.
     """
     graph = ingest_lean_export(path)

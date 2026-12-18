@@ -240,7 +240,7 @@ def cmd_check_axioms(args: argparse.Namespace) -> int:
     for name, lean, ours in result.mismatches[:20]:
         _print(f"  {name}: Lean {lean} / ProofScope {ours}")
     if result.checked == 0:
-        _print("no 'axioms' records in the export; run the exporter with --check-axioms N")
+        _print("no 'axioms' records in the export; run the exporter with check-axioms=N")
     return 0 if result.ok else 1
 
 

@@ -6,16 +6,16 @@ JSON Lines, for `proofscope ingest lean-export`.
 
 Run it with the project's own toolchain, from the project's root:
 
-    lake env lean --run path/to/ProofScopeExport.lean OUT.jsonl Mathlib [--check-axioms N]
+    lake env lean --run path/to/ProofScopeExport.lean OUT.jsonl Mathlib [check-axioms=N]
 
 The arguments after the output file are the root modules to import (any
-number). With `--check-axioms N`, the exporter also writes Lean's own
-`CollectAxioms` answer for every N-th constant, so that
+number). With `check-axioms=N`, the exporter also writes Lean's own
+`collectAxioms` answer (what `#print axioms` shows) for every N-th constant, so that
 `proofscope check-axioms OUT.jsonl` can compare ProofScope's axiom closure with
 Lean's.
 
 For each constant, `refs` lists exactly the constants that
-`Lean.CollectAxioms.collect` visits from it: the type and value of definitions,
+`Lean.CollectAxioms.collect` (behind `collectAxioms`) visits from it: the type and value of definitions,
 theorems and opaque constants, the type of constructors and recursors, and the
 type and constructors of inductive types. Axioms and the quotient primitives
 have none. This keeps the axiom check exact.
@@ -60,10 +60,11 @@ def str (n : Name) : Json := Json.str (n.toString (escape := false))
 
 def namesJson (ns : Array Name) : Json := Json.arr (ns.map str)
 
-/-- Lean's own answer: the axioms that `c` depends on. -/
-def leanAxioms (env : Environment) (c : Name) : Array Name :=
-  let (_, st) := Id.run (((CollectAxioms.collect c).run env).run {})
-  st.axioms
+/-- Lean's own answer, from the same function that `#print axioms` uses. -/
+def leanAxioms (env : Environment) (c : Name) : IO (Array Name) := do
+  let ctx : Core.Context := { fileName := "<proofscope>", fileMap := default }
+  let (axioms, _) ← (collectAxioms c : CoreM (Array Name)).toIO ctx { env }
+  return axioms
 
 structure ExportConfig where
   out : String
@@ -74,14 +75,18 @@ def parseArgs : List String → Except String ExportConfig
   | out :: rest => go { out, roots := #[] } rest
   | [] => .error usage
 where
-  usage := "usage: lean --run ProofScopeExport.lean OUT.jsonl MODULE... [--check-axioms N]"
+  usage := "usage: lean --run ProofScopeExport.lean OUT.jsonl MODULE... [check-axioms=N]"
   go (o : ExportConfig) : List String → Except String ExportConfig
     | [] => if o.roots.isEmpty then .error usage else .ok o
-    | "--check-axioms" :: n :: rest =>
-      match n.toNat? with
-      | some k => go { o with checkEvery := k } rest
-      | none => .error s!"--check-axioms expects a number, got {n}"
-    | m :: rest => go { o with roots := o.roots.push m.toName } rest
+    | arg :: rest =>
+      -- Options are written `check-axioms=N`, without dashes, because
+      -- `lean --run` would read `--check-axioms` as an option of its own.
+      if arg.startsWith "check-axioms=" then
+        match (arg.drop "check-axioms=".length).toNat? with
+        | some k => go { o with checkEvery := k } rest
+        | none => .error s!"check-axioms expects a number, got {arg}"
+      else
+        go { o with roots := o.roots.push arg.toName } rest
 
 /-- Write the export; returns the number of constants and of axiom checks. -/
 def run (opts : ExportConfig) : IO (Nat × Nat) := do
@@ -120,7 +125,7 @@ def run (opts : ExportConfig) : IO (Nat × Nat) := do
           h.putStrLn (Json.mkObj [
             ("type", Json.str "axioms"),
             ("name", str name),
-            ("axioms", namesJson (leanAxioms env name))
+            ("axioms", namesJson (← leanAxioms env name))
           ]).compress
           checked := checked + 1
         constants := constants + 1

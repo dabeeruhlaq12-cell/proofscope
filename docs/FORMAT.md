@@ -50,4 +50,4 @@ Written by `lean/ProofScopeExport.lean`, one JSON object per line:
 the constant: type and value of definitions, theorems and opaque constants;
 type of constructors and recursors; type and constructors of inductive types;
 nothing for axioms and quotient primitives. `axioms` records are Lean's own
-answer, written for every N-th constant with `--check-axioms N`.
+answer, written for every N-th constant with `check-axioms=N`.

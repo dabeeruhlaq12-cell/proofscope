@@ -65,8 +65,8 @@ jobs:
       - name: Export the fixture and Lean's core library
         working-directory: tests/lean/fixture
         run: |
-          lake env lean --run ../../../lean/ProofScopeExport.lean "$RUNNER_TEMP/fixture.jsonl" Fixture --check-axioms 1
-          lake env lean --run ../../../lean/ProofScopeExport.lean "$RUNNER_TEMP/init.jsonl" Init --check-axioms 20
+          lake env lean --run ../../../lean/ProofScopeExport.lean "$RUNNER_TEMP/fixture.jsonl" Fixture check-axioms=1
+          lake env lean --run ../../../lean/ProofScopeExport.lean "$RUNNER_TEMP/init.jsonl" Init check-axioms=20
       - name: Install ProofScope
         run: python -m pip install -e ".[dev]"
       - name: Compare axiom sets with Lean
