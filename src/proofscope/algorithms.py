@@ -122,13 +122,19 @@ def is_expected_cycle(graph: Graph, cycle: Cycle) -> bool:
     """True for cycles that a correct Lean environment contains by design.
 
     Those are an inductive type with its constructors (``Eq -> Eq.refl -> Eq``,
-    the edges Lean's ``CollectAxioms`` follows) and recursion among constants
-    Lean marks ``unsafe`` (the implementation of ``partial`` definitions).
-    Everything else, including any cycle in an import graph, is unexpected.
+    the edges Lean's ``CollectAxioms`` follows), and recursion among the
+    constants that Lean compiles recursive definitions to: those it marks
+    ``unsafe``, and the ``…._unsafe_rec`` helpers, which exist only for code
+    generation and which no proof uses.  Everything else, including any cycle
+    in an import graph, is unexpected.
     """
     for v in cycle.members:
         node = graph.nodes[v]
-        if not (node.attrs.get("unsafe") or node.kind in _SELF_REFERENTIAL_KINDS):
+        if not (
+            node.attrs.get("unsafe")
+            or node.kind in _SELF_REFERENTIAL_KINDS
+            or node.id.endswith("._unsafe_rec")
+        ):
             return False
     return True
 

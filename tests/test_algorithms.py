@@ -125,3 +125,22 @@ def test_reachable_with_depth() -> None:
     assert reachable(g.succ, idx["a"], max_depth=2) == {idx["b"]: 1, idx["c"]: 2}
     assert is_reachable(g.succ, idx["a"], idx["d"])
     assert not is_reachable(g.succ, idx["d"], idx["a"])
+
+
+def test_expected_cycles() -> None:
+    from proofscope.algorithms import is_expected_cycle
+
+    g = build(
+        [
+            ("Eq", "inductive"),
+            ("Eq.refl", "constructor"),
+            ("f._unsafe_rec", "definition"),
+            ("a", "theorem"),
+            ("b", "theorem"),
+        ],
+        [("Eq", "Eq.refl"), ("Eq.refl", "Eq"), ("f._unsafe_rec", "f._unsafe_rec"), ("a", "b"), ("b", "a")],
+    )
+    verdicts = {
+        tuple(sorted(g.nodes[v].id for v in c.members)): is_expected_cycle(g, c) for c in find_cycles(g)
+    }
+    assert verdicts == {("Eq", "Eq.refl"): True, ("f._unsafe_rec",): True, ("a", "b"): False}

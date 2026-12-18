@@ -42,8 +42,11 @@ The exporter's edges are the ones Lean's `CollectAxioms` follows, so that the
 axiom check is exact. Consequences: an axiom's own type and the quotient
 primitives have no outgoing edges, and an inductive type points to its
 constructors (which point back), which ProofScope classifies as an *expected*
-cycle. Dependencies that live outside kernel terms (tactics used to build a
-proof, `implemented_by` targets, attributes) are not edges.
+cycle. So is recursion among `unsafe` constants and the `…._unsafe_rec`
+helpers Lean generates for compiling recursive definitions (hundreds of them
+in Lean's core library); no proof uses those. Dependencies that live outside
+kernel terms (tactics used to build a proof, `implemented_by` targets,
+attributes) are not edges.
 
 CI runs the exporter against the toolchain pinned in
 `tests/lean/fixture/lean-toolchain` and Lean's current stable release, on a
