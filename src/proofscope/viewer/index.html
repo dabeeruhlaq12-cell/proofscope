@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ProofScope</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <strong>ProofScope</strong>
+      <span id="library" class="muted"></span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="explore" aria-selected="true">Explore</button>
+      <button role="tab" data-tab="axioms" aria-selected="false">Axioms</button>
+      <button role="tab" data-tab="cycles" aria-selected="false">Cycles</button>
+      <button role="tab" data-tab="stats" aria-selected="false">Statistics</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="tab-explore" class="tab explore">
+      <aside class="search">
+        <label for="query" class="visually-hidden">Search by name</label>
+        <input id="query" type="search" placeholder="Search names…" autocomplete="off" spellcheck="false">
+        <select id="kind-filter" aria-label="Filter by kind"><option value="">All kinds</option></select>
+        <ol id="results" class="results"></ol>
+      </aside>
+      <div class="canvas">
+        <div class="toolbar">
+          <label>Depth <select id="depth"><option>1</option><option selected>2</option><option>3</option></select></label>
+          <label>Per column <select id="cap"><option>15</option><option selected>30</option><option>60</option></select></label>
+          <span class="legend"><span class="dot dep"></span>depends on · <span class="dot user"></span>used by</span>
+        </div>
+        <svg id="graph" role="img" aria-label="Dependency neighbourhood of the selected node"></svg>
+        <p id="empty" class="muted center">Search for a name, or pick one from the Statistics tab.</p>
+      </div>
+      <aside id="details" class="details"></aside>
+    </section>
+
+    <section id="tab-axioms" class="tab" hidden>
+      <h2>Axioms</h2>
+      <p class="muted" id="axioms-note"></p>
+      <table class="grid"><thead><tr><th>Axiom</th><th class="num">Nodes that depend on it</th></tr></thead><tbody id="axioms-body"></tbody></table>
+    </section>
+
+    <section id="tab-cycles" class="tab" hidden>
+      <h2>Dependency cycles</h2>
+      <p class="muted" id="cycles-note"></p>
+      <ol id="cycles-list" class="cycles"></ol>
+    </section>
+
+    <section id="tab-stats" class="tab" hidden>
+      <h2>Statistics</h2>
+      <div class="cols">
+        <div><h3>Kinds</h3><table class="grid"><tbody id="kinds-body"></tbody></table></div>
+        <div><h3>Most depended on</h3><ol id="top-used" class="plain"></ol></div>
+        <div><h3>Longest dependency chains</h3><ol id="top-deep" class="plain"></ol></div>
+      </div>
+      <h3>About this graph</h3>
+      <dl id="meta" class="meta"></dl>
+    </section>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
