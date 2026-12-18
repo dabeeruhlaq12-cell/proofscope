@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Type-check
+        run: mypy
+      - name: Test
+        run: pytest
+      - name: Check viewer script syntax
+        run: node --check src/proofscope/viewer/app.js
+
+  lean-exporter:
+    # Builds a small Lean library, exports it with lean/ProofScopeExport.lean,
+    # and checks ProofScope's axiom sets against Lean's own CollectAxioms, both
+    # for the fixture and for every 20th constant of Lean's core library.
+    name: Lean exporter (${{ matrix.toolchain }})
+    runs-on: ubuntu-latest
+    continue-on-error: ${{ matrix.toolchain == 'stable' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        toolchain: [pinned, stable]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Choose toolchain
+        if: matrix.toolchain == 'stable'
+        run: echo "leanprover/lean4:stable" > tests/lean/fixture/lean-toolchain
+      - name: Build the fixture
+        working-directory: tests/lean/fixture
+        run: |
+          lean --version
+          lake build
+      - name: Export the fixture and Lean's core library
+        working-directory: tests/lean/fixture
+        run: |
+          lake env lean --run ../../../lean/ProofScopeExport.lean "$RUNNER_TEMP/fixture.jsonl" Fixture --check-axioms 1
+          lake env lean --run ../../../lean/ProofScopeExport.lean "$RUNNER_TEMP/init.jsonl" Init --check-axioms 20
+      - name: Install ProofScope
+        run: python -m pip install -e ".[dev]"
+      - name: Compare axiom sets with Lean
+        run: |
+          proofscope check-axioms "$RUNNER_TEMP/fixture.jsonl"
+          proofscope check-axioms "$RUNNER_TEMP/init.jsonl"
+      - name: Fixture tests
+        env:
+          PROOFSCOPE_FIXTURE_EXPORT: ${{ runner.temp }}/fixture.jsonl
+        run: pytest tests/test_lean_fixture.py
+      - name: Summaries
+        run: |
+          proofscope ingest lean-export "$RUNNER_TEMP/init.jsonl" -o "$RUNNER_TEMP/init.graph.json"
+          proofscope stats "$RUNNER_TEMP/init.graph.json"
+          proofscope cycles "$RUNNER_TEMP/init.graph.json"
+          proofscope axioms "$RUNNER_TEMP/init.graph.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lean-export-${{ matrix.toolchain }}
+          path: ${{ runner.temp }}/*.jsonl
+          retention-days: 14
